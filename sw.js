@@ -1,4 +1,4 @@
-const CACHE_NAME = 'villa-chichiriviche-v7';
+const CACHE_NAME = 'villa-chichiriviche-v8';
 const urlsToCache = [
   './',
   './index.html',
