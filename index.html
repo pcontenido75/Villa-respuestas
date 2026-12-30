@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -40,6 +40,64 @@
             text-align: center;
             margin-bottom: 16px;
         }
+        /* Pestañas */
+        .tabs {
+            display: flex;
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 16px;
+            gap: 4px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tab-btn.active {
+            background: #ffffff;
+            color: #0f766e;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+        /* Control de precio */
+        .price-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+        .price-control label {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #0f766e;
+        }
+        .price-control input {
+            width: 90px;
+            padding: 6px 10px;
+            border: 1px solid #5eead4;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f766e;
+            text-align: center;
+            outline: none;
+            background: #ffffff;
+        }
+        .price-control input:focus {
+            border-color: #0d9488;
+            box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.15);
+        }
         .output-box {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
@@ -49,15 +107,24 @@
             line-height: 1.52;
             white-space: pre-line;
             color: #334155;
-            min-height: 250px;
+            min-height: 200px;
             margin-bottom: 16px;
+            transition: min-height 0.2s ease;
+        }
+        .output-box.comentario-mode {
+            min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 1rem;
         }
         .btn-group {
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
-        button {
+        button.action-btn {
             width: 100%;
             padding: 14px;
             border: none;
@@ -67,7 +134,7 @@
             cursor: pointer;
             transition: transform 0.1s ease, background-color 0.2s ease;
         }
-        button:active {
+        button.action-btn:active {
             transform: scale(0.98);
         }
         .btn-generate {
@@ -103,19 +170,31 @@
 
 <div class="container">
     <h1>🌴 Villa Chichiriviche</h1>
-    <p class="subtitle">Generador anti-repetición (+3.6 millones de combinaciones)</p>
+    <p class="subtitle">Generador anti-repetición para DM y Comentarios</p>
+
+    <div class="tabs">
+        <button id="tab-dm" class="tab-btn active" onclick="cambiarTab('dm')">📩 Mensaje (DM)</button>
+        <button id="tab-comentario" class="tab-btn" onclick="cambiarTab('comentario')">💬 Comentario</button>
+    </div>
+
+    <div id="price-box" class="price-control">
+        <label for="input-precio">💰 Tarifa por noche:</label>
+        <input type="text" id="input-precio" value="180" oninput="actualizarPrecio()">
+    </div>
 
     <div id="mensaje" class="output-box"></div>
 
     <div class="btn-group">
-        <button class="btn-generate" onclick="generarMensaje()">🔄 Generar nuevo mensaje único</button>
-        <button class="btn-copy" onclick="copiarMensaje()">📋 Copiar respuesta</button>
+        <button class="action-btn btn-generate" onclick="generarSegunTab()">🔄 Generar nuevo mensaje único</button>
+        <button class="action-btn btn-copy" onclick="copiarMensaje()">📋 Copiar respuesta</button>
     </div>
 
     <div id="toast" class="toast">✅ ¡Copiado al portapapeles!</div>
 </div>
 
 <script>
+    let tabActual = 'dm';
+
     const historial = {
         saludo: [],
         ubicacion: [],
@@ -123,9 +202,13 @@
         amenidades: [],
         horario: [],
         precio: [],
-        cierre: []
+        cierre: [],
+        comSaludo: [],
+        comCuerpo: [],
+        comEmoji: []
     };
 
+    // --- DATOS PARA MENSAJE COMPLETO (DM) ---
     const saludos = [
         "¡Hola! Qué gusto saludarte.",
         "¡Hola! Bienvenido a Villa Chichiriviche.",
@@ -182,17 +265,16 @@
         "Tu estancia inicia a las 3:00 PM (Check-in) y finaliza a las 11:00 AM (Check-out)."
     ];
 
-    const precios = [
-        "La tarifa es de 150 por noche.",
-        "Tarifa: 150 por noche.",
-        "El valor por noche es de 150.",
-        "Costo de alojamiento: 150 por noche.",
-        "La estadía tiene una tarifa de 150 por noche.",
-        "Maneja una tarifa de 150 por noche.",
-        "Tarifa vigente: 150 por noche."
+    const getPrecios = (valor) => [
+        `La tarifa es de ${valor} por noche.`,
+        `Tarifa: ${valor} por noche.`,
+        `El valor por noche es de ${valor}.`,
+        `Costo de alojamiento: ${valor} por noche.`,
+        `La estadía tiene una tarifa de ${valor} por noche.`,
+        `Maneja una tarifa de ${valor} por noche.`,
+        `Tarifa vigente: ${valor} por noche.`
     ];
 
-    // Cierres discretos hacia el perfil/enlace (sin mencionar WhatsApp ni números directamente)
     const cierres = [
         "Para consultar disponibilidad en nuestro calendario o apartar tus fechas, ingresa al enlace directo que encuentras en nuestro perfil. 📲",
         "Manejamos toda la agenda y reservas desde nuestro canal de atención directa; tienes el acceso en la descripción de nuestro perfil. 🌴",
@@ -210,6 +292,33 @@
 
     const vinetas = ["•", "▸", "▪", "-", "✓", "🌴", "✨", "🏡"];
 
+    // --- DATOS PARA COMENTARIOS PÚBLICOS ---
+    const comSaludos = [
+        "¡Hola!",
+        "¡Saludos!",
+        "¡Hola, qué gusto!",
+        "¡Hola! Gracias por comentar.",
+        "¡Hola! Con mucho gusto.",
+        "¡Qué tal!",
+        "¡Hola! Gracias por tu interés."
+    ];
+
+    const comCuerpos = [
+        "Escríbenos al DM y con gusto te pasamos toda la información y disponibilidad.",
+        "Pásate por nuestro DM para enviarte los detalles, o contáctanos al número de nuestro perfil.",
+        "Para darte toda la info al detalle, déjanos un mensaje al DM o toca el número en nuestro perfil.",
+        "Con gusto te atendemos por DM o directamente al número de contacto que encuentras en nuestro perfil.",
+        "Solicita la información y fechas disponibles por DM, o escríbenos al número de la bio.",
+        "Te esperamos al DM para enviarte tarifa y disponibilidad, también puedes ubicarnos en el número de nuestro perfil.",
+        "Envíanos un DM para responderte de una vez con todos los detalles de la villa.",
+        "Para revisar disponibilidad de tus fechas, escríbenos al DM o al número que aparece en el perfil.",
+        "Con todo gusto te compartimos la info por mensaje directo (DM) o a través del contacto en nuestro perfil.",
+        "Déjanos un DM y te enviamos los detalles completos, o contáctanos al número de nuestro perfil."
+    ];
+
+    const comEmojis = ["🌴", "✨", "📲", "🏡", "☀️", "🌊", "😊", ""];
+
+    // --- LÓGICA GENERAL ---
     function seleccionarSinRepetir(lista, clave) {
         const limiteMemoria = Math.floor(lista.length * 0.75);
         const disponibles = lista.filter(item => !historial[clave].includes(item));
@@ -223,13 +332,57 @@
         return elegido;
     }
 
-    function generarMensaje() {
+    function obtenerPrecio() {
+        const val = document.getElementById("input-precio").value.trim();
+        return val !== "" ? val : "180";
+    }
+
+    function actualizarPrecio() {
+        const val = document.getElementById("input-precio").value;
+        localStorage.setItem("villa_chichiriviche_precio", val);
+        if (tabActual === 'dm') {
+            generarMensajeDM();
+        }
+    }
+
+    function cambiarTab(tab) {
+        tabActual = tab;
+        const btnDm = document.getElementById("tab-dm");
+        const btnCom = document.getElementById("tab-comentario");
+        const priceBox = document.getElementById("price-box");
+        const outputBox = document.getElementById("mensaje");
+
+        if (tab === 'dm') {
+            btnDm.classList.add("active");
+            btnCom.classList.remove("active");
+            priceBox.style.display = "flex";
+            outputBox.classList.remove("comentario-mode");
+            generarMensajeDM();
+        } else {
+            btnCom.classList.add("active");
+            btnDm.classList.remove("active");
+            priceBox.style.display = "none";
+            outputBox.classList.add("comentario-mode");
+            generarComentario();
+        }
+    }
+
+    function generarSegunTab() {
+        if (tabActual === 'dm') {
+            generarMensajeDM();
+        } else {
+            generarComentario();
+        }
+    }
+
+    function generarMensajeDM() {
+        const precioActual = obtenerPrecio();
         const s = seleccionarSinRepetir(saludos, "saludo");
         const u = seleccionarSinRepetir(ubicaciones, "ubicacion");
         const cap = seleccionarSinRepetir(capacidades, "capacidad");
         const am = seleccionarSinRepetir(amenidades, "amenidades");
         const hor = seleccionarSinRepetir(horarios, "horario");
-        const pre = seleccionarSinRepetir(precios, "precio");
+        const pre = seleccionarSinRepetir(getPrecios(precioActual), "precio");
         const cie = seleccionarSinRepetir(cierres, "cierre");
         const v = vinetas[Math.floor(Math.random() * vinetas.length)];
 
@@ -247,6 +400,14 @@
         document.getElementById("mensaje").textContent = mensajeFinal;
     }
 
+    function generarComentario() {
+        const s = seleccionarSinRepetir(comSaludos, "comSaludo");
+        const c = seleccionarSinRepetir(comCuerpos, "comCuerpo");
+        const e = seleccionarSinRepetir(comEmojis, "comEmoji");
+        const espacioEmoji = e ? ` ${e}` : "";
+        document.getElementById("mensaje").textContent = `${s} ${c}${espacioEmoji}`;
+    }
+
     function copiarMensaje() {
         const texto = document.getElementById("mensaje").textContent;
         navigator.clipboard.writeText(texto).then(() => {
@@ -258,7 +419,13 @@
         });
     }
 
-    window.onload = generarMensaje;
+    window.onload = function() {
+        const precioGuardado = localStorage.getItem("villa_chichiriviche_precio");
+        if (precioGuardado !== null && precioGuardado.trim() !== "") {
+            document.getElementById("input-precio").value = precioGuardado;
+        }
+        generarMensajeDM();
+    };
 </script>
 
 </body>
